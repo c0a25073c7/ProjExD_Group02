@@ -10,6 +10,7 @@ from core.character import CharacterView, load_image
 from core.puyo_board import PuyoBoard
 from core.tetris_board import TetrisBoard
 from features import ui_fx
+from features.score_ranking import score_manager
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -116,6 +117,8 @@ def main() -> None:
     characters = (CharacterView("こうかとん", "left"),
                   CharacterView("こうかとん", "right"))
     boards = (TetrisBoard(), PuyoBoard())
+    modes = ("tetris", "puyo")
+    score_mgr = score_manager
     active = 0
     clock = pg.time.Clock()
     running = True
@@ -133,19 +136,33 @@ def main() -> None:
                     boards[active].release_keys()
                     active = 1 - active
                 else:
+                    was_over = boards[active].over
                     boards[active].handle_keydown(event.key)
+                    if was_over and not boards[active].over:
+                        score_mgr.reset_board(modes[active])
             elif event.type == pg.KEYUP:
                 boards[active].handle_keyup(event.key)
 
         if not running:
             break
         boards[active].update(ms)
+        mode = modes[active]
+        # 盤面側で cleared が更新されていたらスコア加算
+        if getattr(boards[active], "cleared", None):
+            score_mgr.add_score(mode, boards[active].cleared)
+            boards[active].cleared = (
+                [] if isinstance(boards[active].cleared, list) else 0
+            )
+
         screen.blit(background, (0, 0))
         for character, x in zip(characters, (164, 1116)):
             character.draw(screen, x)
             tag = pg.Rect(x - 87, 534, 174, 42)
             pg.draw.rect(screen, cfg.NAVY, tag, border_radius=21)
             labels.draw(screen, tag.center, character.name, "Koukaton")
+        # 左右にそれぞれのスコアを表示
+        score_mgr.draw_panel(screen, labels, "tetris", 164, 40)
+        score_mgr.draw_panel(screen, labels, "puyo", 1116, 40)
         for i, board in enumerate(boards):
             draw_board(screen, board, i == active, labels)
         ui_fx.on_draw(screen, boards[active])
