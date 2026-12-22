@@ -69,11 +69,7 @@ python main.py
 | 2 | `features/score_ranking.py` | `on_lock(board, lines)` | 得点計算、連鎖・消去ボーナス、ランキング保存 |
 | 3 | `features/tetris_assist.py` | `on_spawn(board)` | Hold、Next 複数予告、ゴースト、7-Bag、SRS キック |
 | 4 | `features/level_garbage.py` | `on_lock(board, lines)` | レベル、落下速度の変更、おじゃま送出・相殺 |
-| 5 | `features/chara_skill.py` | `on_lock(board, lines)` | - **対象**: テトリス盤面（`TetrisBoard`）
-                                                            - **ゲージ増加**: 1ライン消去ごとにスキルゲージが `+25` 貯まる（最大 `100` / 4ラインで満タン）
-                                                            - **発動方法**: ゲージ満タン時に `F` キーを押す
-                                                            - **効果**: 盤面の下から2段を消去し、ゲージが `0` に戻る
-                                                            - **画面表示**: テトリスのブロックを1個着地させると、盤面の下にスキルゲージと状態（満タン時は操作ガイド）が表示される
+| 5 | `features/chara_skill.py` | `on_lock(board, lines)` | - **対象**: テトリス盤面（`TetrisBoard`）- **ゲージ増加**: 1ライン消去ごとにスキルゲージが `+25` 貯まる（最大 `100` / 4ラインで満タン）- **発動方法**: ゲージ満タン時に `F` キーを押す- **効果**: 盤面の下から2段を消去し、ゲージが `0` に戻る- **画面表示**: テトリスのブロックを1個着地させると、盤面の下にスキルゲージと状態（満タン時は操作ガイド）が表示される|
 | 6 | `features/ui_fx.py` | `on_draw(screen, board)` | タイトル、選択、ポーズ、リザルト、BGM・SE、消去演出 |
 
 ## 開発メモ
