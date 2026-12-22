@@ -9,7 +9,7 @@ from core.board_base import BoardBase
 from core.character import CharacterView, load_image
 from core.puyo_board import PuyoBoard
 from core.tetris_board import TetrisBoard
-from features import ui_fx
+from features import ui_fx, level_garbage
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -148,6 +148,10 @@ def main() -> None:
             labels.draw(screen, tag.center, character.name, "Koukaton")
         for i, board in enumerate(boards):
             draw_board(screen, board, i == active, labels)
+
+        # 担当4：レベル・経過時間・速度倍率の表示
+        level_garbage.on_draw(screen, boards[active])
+
         ui_fx.on_draw(screen, boards[active])
         pg.display.flip()
     pg.quit()

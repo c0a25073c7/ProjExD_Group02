@@ -27,6 +27,7 @@ class BoardBase(ABC):
     def reset(self) -> None:
         """盤面と入力状態を初期化し、最初のピースを出す。"""
         self.grid = [[0] * self.cols for _ in range(self.rows)]
+        level_garbage.reset(self)  # 追加
         self.release_keys()
         self.spawn()
 
@@ -127,7 +128,12 @@ class BoardBase(ABC):
 
         self._ground_ms = 0
         self._fall_ms += ms
-        interval = cfg.SOFT_DROP_MS if self._soft_drop else cfg.FALL_MS
+
+        # 担当4：経過時間に応じて自然落下速度を変更する
+        interval = (
+            cfg.SOFT_DROP_MS if self._soft_drop
+            else level_garbage.get_fall_ms(self)
+        )
         while self._fall_ms >= interval:
             self._fall_ms -= interval
             if not self.move(0, 1):
