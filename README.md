@@ -36,7 +36,9 @@ python main.py
 | Esc | 終了 |
 
 通常落下は700 msごとに1マス。接地後も400 msは移動・回転できる。
-回転先が壁や固定済みのマスと重なる場合は回転しない。
+テトリスでは、壁・床・固定済みのマスに当たると、SRS（Super Rotation System）の順序で位置をずらして回転を試す。
+元の位置を含む5候補のうち最初に入る位置で回転し、接地猶予を400 msに戻す。全候補が塞がっている場合は位置・向き・接地猶予を維持する。Oミノは回転もキックもしない。
+ぷよはその場で回転できる場合だけ向きを変える。
 次のピースを出せないときはその盤面だけがゲームオーバーになる。
 
 ## 共通基本機能
@@ -46,7 +48,7 @@ python main.py
 | `main.py` | 起動、60 FPS のループ、イベント処理、盤面切替、描画、フォント選択 |
 | `settings.py` | 画面サイズ、グリッド、色、画像パス、キー割り当て、時間定数 |
 | `core/board_base.py` | 抽象基底クラス `BoardBase`、入力、衝突判定、落下、接地猶予、固定通知 |
-| `core/tetris_board.py` | `TetrisBoard`、7種の形、ハードドロップ、行消去 |
+| `core/tetris_board.py` | `TetrisBoard`、7種の形、SRS回転とウォールキック、ハードドロップ、行消去 |
 | `core/puyo_board.py` | `PuyoBoard`、組ぷよの生成、分離落下、固定、単発の4連結消去と落下 |
 | `core/character.py` | 画像の読み込み、`CharacterView` による立ち絵の切替と描画 |
 
@@ -59,15 +61,15 @@ python main.py
 画像が読めないときは空と地面の背景、または角丸枠と名前を表示する。
 日本語書体が見つからないときは Pygame 標準フォントで英語を表示する。
 
-## 6人の分担追加機能（未実装）
+## 6人の分担追加機能
 
-各ファイルには呼び出し口と TODO だけを用意している。各担当が自分のブランチで実装する。
+各担当が自分のブランチで実装する。担当3のSRSは盤面の回転処理に組み込んでいる。
 
 | 担当 | ファイル | 呼び出し口 | 担当機能 |
 | --- | --- | --- | --- |
 | 1 | `features/puyo_ext.py` | `on_lock(board)` | 1連鎖目からのカウント、落下後の再判定と連鎖処理、消去演出、クイックターン、回転補正 |
 | 2 | `features/score_ranking.py` | `on_lock(board, lines)` | 得点計算、連鎖・消去ボーナス、ランキング保存 |
-| 3 | `features/tetris_assist.py` | `on_spawn(board)` | Hold、Next 複数予告、ゴースト、7-Bag、SRS キック |
+| 3 | `core/tetris_board.py`、`features/tetris_assist.py` | `TetrisBoard.rotate(clockwise)`、`on_spawn(board)` | SRSキックは盤面側で実装済み。Hold、Next 複数予告、ゴースト、7-Bagは拡張側で担当 |
 | 4 | `features/level_garbage.py` | `on_lock(board, lines)` | レベル、落下速度の変更、おじゃま送出・相殺 |
 | 5 | `features/chara_skill.py` | `on_lock(board, lines)` | - **対象**: テトリス盤面（`TetrisBoard`）
                                                             - **ゲージ増加**: 1ライン消去ごとにスキルゲージが `+25` 貯まる（最大 `100` / 4ラインで満タン）
@@ -88,6 +90,7 @@ python main.py
 - 盤面ごとの状態はインスタンスに持たせ、クラス内では `self.属性名` で参照・更新する。フックには盤面そのものが `board` として渡る。先頭が `_` の属性とメソッドは内部用。
 - 盤面は左上が `(0, 0)` で、右が x の正方向、下が y の正方向。固定済みのマスは `self.grid[y][x]` に格納する。0 は空き、テトリスの1〜7は I・J・L・O・S・T・Z、ぷよの1〜4は赤・青・緑・黄を表す。
 - 操作中の `self.piece` は `(相対x, 相対y, 色番号)` のリスト。基準点 `(self.x, self.y)` を足すと盤面座標になる。固定まで `self.grid` には含めない。
+- テトリスの `self.rotation` は出現時に0へ戻り、0・1・2・3が北・東・南・西に対応する。J・L・S・T・Zは中心を基準に回し、Iは4×4の左上を基準にした4姿勢を使う。キック表の `(dx, dy)` も右と下が正方向。
 - 画面座標は左上からのピクセル数。盤面の左上は `self.rect.topleft`、1マスの幅と高さは `self.cell_size`。テトリスは27 px、ぷよは45 px。
 
 ### BoardBase の主なメソッド
